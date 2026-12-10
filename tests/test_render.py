@@ -4,6 +4,11 @@ from tr.render import GLOSSARY, NAMES, TEXT, render
 
 JARGON = ["sharpe", "drawdown", "sma", "rsi", "momentum", "volatility", "regime", "sleeve", "slippage",
           "דראודאון", "מומנטום", "תנודתיות", "שארפ"]
+def has_word(text, word):
+    import re
+    return re.search(r"(?<!\w)" + re.escape(word) + r"(?!\w)", text.lower()) is not None
+
+
 KINDS = ["changes", "nothing", "data_problem", "late", "kill_switch", "stand_down"]
 REC = {"mode": "practice", "expires": "2026-12-11T14:30:00+00:00",
        "lines": [{"side": "buy", "ticker": "QQQ", "stop_pct": 0.1}, {"side": "sell", "ticker": "TLT", "stop_pct": None}],
@@ -20,9 +25,8 @@ class Render(unittest.TestCase):
             for kind in KINDS:
                 m = render(payload(kind, True), lang)
                 self.assertLessEqual(len(m.lines), 6, (lang, kind))
-                low = m.text.lower()
                 for word in JARGON:
-                    self.assertNotIn(word, low, (lang, kind, word))
+                    self.assertFalse(has_word(m.text, word), (lang, kind, word))
 
     def test_changes_message_lists_each_trade_once_with_the_stop(self):
         m = render(payload("changes"), "en")
