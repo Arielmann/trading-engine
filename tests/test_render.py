@@ -1,6 +1,6 @@
 import unittest
 
-from tr.render import TEXT, render
+from tr.render import GLOSSARY, NAMES, TEXT, render
 
 JARGON = ["sharpe", "drawdown", "sma", "rsi", "momentum", "volatility", "regime", "sleeve", "slippage",
           "דראודאון", "מומנטום", "תנודתיות", "שארפ"]
@@ -26,8 +26,8 @@ class Render(unittest.TestCase):
 
     def test_changes_message_lists_each_trade_once_with_the_stop(self):
         m = render(payload("changes"), "en")
-        self.assertIn("BUY 12 QQQ (stop 10% below)", m.text)
-        self.assertIn("SELL 8 TLT", m.text)
+        self.assertIn("BUY 12 QQQ (US tech stocks fund). Sell it if it falls 10% below your price.", m.text)
+        self.assertIn("SELL 8 TLT (long-term US government bonds fund)", m.text)
         self.assertIn("16:30 Israel time", m.text)  # 14:30 UTC in winter
 
     def test_summer_time_shows_the_local_open(self):
@@ -60,6 +60,20 @@ class Render(unittest.TestCase):
         for kind in ["data_problem", "late", "kill_switch", "stand_down"]:
             body = render(payload(kind), "en").lines[1].lower()
             self.assertTrue("don't" in body or "do nothing" in body, kind)
+
+    def test_no_trade_is_ever_dropped_from_a_long_message(self):
+        tickers = ["QQQ", "SPY", "IWM", "EFA", "TLT", "GLD"]
+        net = [{"side": "buy", "ticker": t, "est_shares": 3} for t in tickers]
+        m = render(payload("changes", rec=dict(REC, net=net, lines=[])), "en")
+        for t in tickers:
+            self.assertIn(t, m.text)
+
+    def test_every_fund_has_a_plain_name_and_every_term_a_glossary_entry(self):
+        for lang in ("en", "he"):
+            for t in ["QQQ", "SPY", "IWM", "EFA", "TLT", "GLD", "SHV"]:
+                self.assertIn(t, NAMES[lang])
+        self.assertEqual(set(GLOSSARY["en"]), set(GLOSSARY["he"]))
+        self.assertTrue({"fund", "stop", "open", "practice", "estimate"} <= set(GLOSSARY["en"]))
 
     def test_both_languages_have_the_same_keys(self):
         self.assertEqual(set(TEXT["en"]), set(TEXT["he"]))
