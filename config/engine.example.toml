@@ -1,0 +1,11 @@
+# Public settings (engine repo). Nothing personal belongs here.
+
+slippage_bps = 5            # simulated trading cost per side, in basis points (0.05%)
+commission_per_trade = 0.0  # dollars per trade
+benchmark = "SPY"           # fixed in phase 1
+action_frequency = "daily"  # fixed in phase 1
+
+# Days the exchange closed unexpectedly (the calendar is otherwise the authority).
+# [[calendar_overrides]]
+# date = 2025-01-09
+# reason = "National day of mourning"

@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+_to_delete/
+*.zip
+.DS_Store
+config/private.toml
+data/
+state/

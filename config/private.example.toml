@@ -1,0 +1,23 @@
+# Private settings (private ops repo only). Copy to private.toml and fill in.
+
+drawdown_limit = 0.30      # retire a strategy whose drop exceeds 30%
+paper_capital = 50000      # practice portfolio size, in dollars
+real_capital = 20000       # your real portfolio size, used to scale messages
+message_mode = "practice"  # "practice" now; "live" once you start investing
+# tax_rate = 0.25          # optional flat rate for the after-tax estimate (confirm with an accountant)
+# holdout_start is set once by the freeze command; do not add it by hand.
+
+[[recipients]]
+name = "Owner"
+role = "owner"
+language = "en"
+channels = ["telegram", "email", "dashboard"]
+telegram_chat_id = "123456789"
+email = "owner@example.com"
+
+[[recipients]]
+name = "Partner"
+role = "member"
+language = "he"
+channels = ["telegram", "dashboard"]
+telegram_chat_id = "987654321"

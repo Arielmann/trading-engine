@@ -1,0 +1,12 @@
+[project]
+name = "trading-research"
+version = "0.1.0"
+description = "Deterministic daily recommendation engine (phase 1, paper only)"
+requires-python = ">=3.10"
+dependencies = ["tomli; python_version < '3.11'"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
