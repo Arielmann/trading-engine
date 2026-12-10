@@ -21,6 +21,13 @@ TEXT: Dict[str, Dict[str, str]] = {
         "buy": "BUY {n} {t}", "sell": "SELL {n} {t}",
         "stop": "Sell it if it falls {p}% below your price.",
         "changes_foot": "Numbers are estimates. Tap Done after you trade.",
+        "hold": "Usually held {span}.",
+        "how": ("How we know: we replayed this strategy on real prices from {first} to {last}. "
+                "It made {n} trades. Half of them were held between {lo} and {hi}. "
+                "The shortest was {short}, the longest {long}."),
+        "too_few": "Not enough past trades yet to say how long this is usually held.",
+        "unit_d": "{a}-{b} trading days", "unit_w": "{a}-{b} weeks", "unit_m": "{a}-{b} months",
+        "one_d": "{a} trading days", "one_w": "{a} weeks", "one_m": "{a} months",
         "nothing": "No trades today. Keep what you hold.",
         "data_problem": "Don't act today. Our data had a problem and we are checking it.",
         "late": "This message came late. Don't trade on it. Tomorrow's message will be normal.",
@@ -35,6 +42,13 @@ TEXT: Dict[str, Dict[str, str]] = {
         "buy": "קנייה: {n} {t}", "sell": "מכירה: {n} {t}",
         "stop": "למכור אם הוא יורד {p}% מתחת למחיר שלך.",
         "changes_foot": "המספרים הם הערכה. אחרי הביצוע לוחצים על בוצע.",
+        "hold": "בדרך כלל מוחזק {span}.",
+        "how": ("איך אנחנו יודעים: הרצנו את האסטרטגיה הזו על מחירים אמיתיים מ־{first} עד {last}. "
+                "היו {n} עסקאות. חצי מהן הוחזקו בין {lo} ל־{hi}. "
+                "הקצרה ביותר {short}, הארוכה ביותר {long}."),
+        "too_few": "עדיין אין מספיק עסקאות עבר כדי לדעת כמה זמן בדרך כלל מחזיקים.",
+        "unit_d": "{a}-{b} ימי מסחר", "unit_w": "{a}-{b} שבועות", "unit_m": "{a}-{b} חודשים",
+        "one_d": "{a} ימי מסחר", "one_w": "{a} שבועות", "one_m": "{a} חודשים",
         "nothing": "אין פעולות היום. ממשיכים להחזיק את מה שיש.",
         "data_problem": "לא לפעול היום. הייתה בעיה בנתונים ואנחנו בודקים.",
         "late": "ההודעה הגיעה באיחור. לא לפעול לפיה. ההודעה של מחר תהיה רגילה.",
@@ -95,6 +109,45 @@ def _day(d: dt.date, lang: str) -> str:
     return f"{DAYS[lang][d.weekday()]} {_ltr(f'{d.day} {MONTHS[lang][d.month - 1]}', lang)}"
 
 
+def _unit(sessions: int) -> tuple:
+    if sessions <= 10:
+        return "d", 1
+    if sessions <= 63:
+        return "w", 5
+    return "m", 21
+
+
+def _len(sessions: int, lang: str) -> str:
+    u, div = _unit(sessions)
+    return TEXT[lang]["one_" + u].format(a=_ltr(str(max(1, round(sessions / div))), lang))
+
+
+def hold_span(stats: Dict[str, Any], lang: str) -> str:
+    """Typical holding range in the largest sensible unit, e.g. '3-12 weeks'."""
+    u, div = _unit(stats["p75"])
+    lo, hi = max(1, round(stats["p25"] / div)), max(1, round(stats["p75"] / div))
+    if lo == hi:
+        return TEXT[lang]["one_" + u].format(a=_ltr(str(hi), lang))
+    return TEXT[lang]["unit_" + u].format(a=_ltr(str(lo), lang), b=_ltr(str(hi), lang))
+
+
+def hold_hint(stats: Dict[str, Any] | None, lang: str) -> str | None:
+    """The short line for the message, or None when there is not enough history to back it."""
+    if not stats or stats.get("too_few_to_judge", True):
+        return None
+    return TEXT[lang]["hold"].format(span=hold_span(stats, lang))
+
+
+def how_we_know(stats: Dict[str, Any] | None, lang: str) -> str:
+    """The plain explanation behind the hint (dashboard "How do we know?")."""
+    t = TEXT[lang]
+    if not stats or stats.get("too_few_to_judge", True):
+        return t["too_few"]
+    return t["how"].format(first=_ltr(str(stats["first"]), lang), last=_ltr(str(stats["last"]), lang),
+                           n=_ltr(str(stats["trades"]), lang), lo=_len(stats["p25"], lang), hi=_len(stats["p75"], lang),
+                           short=_len(stats["shortest"], lang), long=_len(stats["longest"], lang))
+
+
 def render(payload: Dict[str, Any], language: str = "en", tz: str = "Asia/Jerusalem") -> Message:
     t = TEXT[language]
     kind = payload["kind"]
@@ -107,8 +160,10 @@ def render(payload: Dict[str, Any], language: str = "en", tz: str = "Asia/Jerusa
     if kind == "changes":
         opens = dt.datetime.fromisoformat(rec["expires"]).astimezone(ZoneInfo(tz))
         lines.append(t["when"].format(time=_ltr(opens.strftime("%H:%M"), language)))
-        stops = {}
+        stops, owner = {}, {}
         for ln in rec.get("lines", []):
+            if ln["side"] == "buy":
+                owner.setdefault(ln["ticker"], ln.get("strategy"))
             if ln["side"] == "buy" and ln.get("stop_pct"):
                 stops[ln["ticker"]] = round(ln["stop_pct"] * 100) if ln["stop_pct"] < 1 else round(ln["stop_pct"])
         for n in rec.get("net", []):
@@ -118,6 +173,10 @@ def render(payload: Dict[str, Any], language: str = "en", tz: str = "Asia/Jerusa
                 row += f" ({name})"
             if n["side"] == "buy" and n["ticker"] in stops:
                 row += ". " + t["stop"].format(p=_ltr(str(stops[n["ticker"]]), language))
+            if n["side"] == "buy":
+                hint = hold_hint(rec.get("hold", {}).get(owner.get(n["ticker"])), language)
+                if hint:
+                    row += " " + hint
             lines.append(row)
         lines.append(t["changes_foot"])
     else:

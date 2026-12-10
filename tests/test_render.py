@@ -81,3 +81,36 @@ class Render(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HoldHint(unittest.TestCase):
+
+    def stats(self, holds):
+        from tr.formulas import holding_stats
+        return holding_stats(holds, "2007-04", "2025-11")
+
+    def test_measured_range_appears_in_the_message(self):
+        st = self.stats([15, 20, 30, 40, 45, 50, 60, 55] * 3)  # 24 trades
+        rec = dict(REC, hold={"trend": st}, lines=[dict(REC["lines"][0], strategy="trend")])
+        m = render(payload("changes", rec=rec), "en")
+        self.assertIn("Usually held 4-10 weeks.", m.text)
+
+    def test_no_hint_without_enough_trades(self):
+        rec = dict(REC, hold={"trend": self.stats([20] * 5)}, lines=[dict(REC["lines"][0], strategy="trend")])
+        self.assertNotIn("Usually held", render(payload("changes", rec=rec), "en").text)
+        from tr.render import how_we_know
+        self.assertIn("Not enough past trades", how_we_know(self.stats([20] * 5), "en"))
+
+    def test_units_follow_the_length(self):
+        from tr.render import hold_span
+        self.assertEqual(hold_span(self.stats([2, 3, 4, 5] * 6), "en"), "2-4 trading days")
+        self.assertEqual(hold_span(self.stats([60, 100, 150, 200] * 6), "en"), "3-7 months")
+
+    def test_explanation_names_the_period_and_the_count(self):
+        from tr.render import how_we_know
+        text = how_we_know(self.stats([15, 20, 30, 40, 45, 50, 60, 55] * 3), "en")
+        self.assertIn("from 2007-04 to 2025-11", text)
+        self.assertIn("24 trades", text)
+        self.assertIn("Half of them were held between", text)
+        he = how_we_know(self.stats([15, 20, 30, 40] * 6), "he")
+        self.assertIn("⁦24⁩", he)

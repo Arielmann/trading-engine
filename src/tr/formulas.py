@@ -296,3 +296,26 @@ def stop_fill(level: float, session_open: float, session_low: float,
     if session_low > level:
         return None
     return min(level, session_open) * (1.0 - slippage)
+
+
+def holding_stats(holds: Sequence[int], first: Optional[str] = None, last: Optional[str] = None) -> dict:
+    """How long closed trades were held, in trading sessions (FORMULAS 5.7).
+
+    holds[i] = number of sessions from entry to exit, both included. The typical range is
+    the 25th to 75th percentile (nearest rank), so half of all trades fall inside it.
+    first/last name the tested period so the explanation can say where the numbers came from.
+    """
+    n = len(holds)
+    if n == 0:
+        return {"trades": 0, "too_few_to_judge": True}
+    return {
+        "trades": n,
+        "p25": percentile(holds, 0.25),
+        "median": percentile(holds, 0.5),
+        "p75": percentile(holds, 0.75),
+        "shortest": min(holds),
+        "longest": max(holds),
+        "first": first,
+        "last": last,
+        "too_few_to_judge": n < MIN_TRADES_TO_JUDGE,
+    }

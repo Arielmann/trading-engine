@@ -305,6 +305,17 @@ $20,000 portfolio. The practice ledger bought at $500.25, so the real buy's gap 
 
 ---
 
+
+### 5.7 Holding time (shown to the user as "Usually held …")
+
+For each closed trade, hold = number of trading sessions from entry to exit, both included.
+Typical range = 25th to 75th percentile of hold (nearest rank, as in section 7), so half of all
+trades fall inside it. Shown in trading days when the 75th percentile is at most 10 sessions,
+in weeks (÷5) up to 63 sessions, otherwise in months (÷21), rounded, at least 1.
+Not shown while the strategy has fewer than 20 closed trades ("too few to judge").
+Source: the strategy's backtest on real prices over the development period; the
+"How do we know?" text names that period, the trade count, the range, the shortest and the longest.
+
 ## 6. Probabilistic and Deflated Sharpe
 
 All Sharpe values here are **per period** (daily, not annualized). `T` = number of daily
