@@ -126,8 +126,8 @@ class Reminders(unittest.TestCase):
     def test_reminder_repeats_on_normal_days(self):
         for kind in ("nothing", "changes"):
             p = dict(payload(kind), reminders=self.R)
-            self.assertIn("Reminder: SELL 5 GLD. Recommended Wed 9 Dec", render(p, "en").text)
+            self.assertIn("\u23f0 SELL 5 GLD (since Wed 9 Dec)", render(p, "en").text)
 
     def test_no_reminder_on_days_we_say_do_nothing(self):
         for kind in ("data_problem", "kill_switch", "stand_down", "late"):
-            self.assertNotIn("Reminder", render(dict(payload(kind), reminders=self.R), "en").text)
+            self.assertNotIn("\u23f0", render(dict(payload(kind), reminders=self.R), "en").text)
