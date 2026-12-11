@@ -25,7 +25,7 @@ h2{font-size:14px;font-weight:600;color:var(--mute);margin:22px 4px 8px;display:
 .btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
 button{font:inherit;font-size:15px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:11px 6px;min-height:44px;cursor:pointer}
 button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.link{background:none;border:none;color:var(--blue);padding:4px 0;min-height:0;font-size:14px}
+.link{background:var(--blue-bg);border:none;color:var(--blue);padding:6px 12px;min-height:36px;font-size:14px;border-radius:99px;flex:none}
 .q{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--blue-bg);color:var(--blue);font-size:12px;font-weight:700;border:none;padding:0;min-height:0;margin-inline-start:4px;vertical-align:1px}
 .empty{color:var(--mute);text-align:center;padding:18px}
 .done-line{color:var(--mute);font-size:14px;margin-top:8px}
@@ -92,12 +92,11 @@ let h=`<h2>${t.todo}${open.length?` <span class="count">${open.length}</span>`:"
 if(!open.length)h+=`<div class="card empty">${t.nothingTodo}</div>`;
 for(const i of open){const nm=(DATA.names[lang]||{})[i.ticker]||"";
 h+=`<div class="card"><div class="row"><span class="side ${i.side}">${t[i.side]}</span><div class="grow"><span class="tk">${iso(i.shares)} ${iso(i.ticker)}</span><div class="name">${esc(nm)} ${q("fund")}</div></div>
-${i.expired?`<span class="badge exp">${i.day?due(i.day):""}</span>`:""}</div>
+<button class="link" onclick="why('${i.strategy}')">${t.why}</button></div>
 <div class="facts"><span class="fact">${i.side==="buy"?t.payMost:t.acceptLeast} ${money(i.limit)} ${q("limit")}</span>
 ${i.stop?`<span class="fact">${t.stop} ${iso(i.stop+"%")} ${q("stop")}</span>`:""}
-${i.expired?`<span class="fact">${t.expired}</span>`:`<span class="fact">${t.until} ${iso(i.until)}</span>`}</div>
-<div class="btns"><button class="primary" onclick="answer('${i.line}','done')">${t.done}</button><button onclick="different('${i.line}')">${t.diff}</button><button onclick="answer('${i.line}','skipped')">${t.skip}</button></div>
-<button class="link" onclick="why('${i.strategy}','${i.line}')">${t.why}</button></div>`}
+${i.expired?`<span class="badge exp">${i.day?due(i.day):""}</span><span class="fact">${t.expired}</span>`:`<span class="fact">${t.until} ${iso(i.until)}</span>`}</div>
+<div class="btns"><button class="primary" onclick="answer('${i.line}','done')">${t.done}</button><button onclick="different('${i.line}')">${t.diff}</button><button onclick="answer('${i.line}','skipped')">${t.skip}</button></div></div>`}
 $("#todo").innerHTML=h;
 const order={overdue:0,sell_now:1,keep:2};
 let p=`<h2>${t.positions}</h2>`;if(!DATA.positions.length)p+=`<div class="card empty">${t.noPos}</div>`;
@@ -105,8 +104,7 @@ for(const x of [...DATA.positions].sort((a,b)=>order[a.status]-order[b.status]))
 const b=x.status==="overdue"?`<span class="badge late">⏰ ${t.late}</span>`:x.status==="sell_now"?`<span class="badge now">${t.sellToday}</span>`:`<span class="badge keep">${t.keep}</span>`;
 p+=`<div class="card"><div class="row"><div class="grow"><span class="tk">${iso(x.shares)} ${iso(x.ticker)}</span><div class="name">${esc((DATA.names[lang]||{})[x.ticker]||"")}</div></div>
 <div style="text-align:end"><div style="font-weight:600;color:${x.pnl>=0?"var(--green)":"var(--red)"}">${money(x.pnl,true)}</div>${x.estimated?`<span class="badge est">${t.estimated}</span>`:""}</div></div>
-<div class="facts">${b}<span class="fact">${t.held} ${iso(x.held)} ${t.days}</span>${x.since?`<span class="fact">${due(x.since)}</span>`:""}</div>
-<button class="link" onclick="why('${x.strategy}')">${t.why}</button></div>`}
+<div class="facts" style="align-items:center">${b}<span class="fact">${t.held} ${iso(x.held)} ${t.days}</span>${x.since?`<span class="fact">${due(x.since)}</span>`:""}<span class="grow"></span><button class="link" onclick="why('${x.strategy}')">${t.why}</button></div></div>`}
 $("#positions").innerHTML=p}
 function sheet(html){$("#sheet-body").innerHTML=html;$("#sheet").classList.add("open")}
 $("#sheet").addEventListener("click",e=>{if(e.target.id==="sheet")$("#sheet").classList.remove("open")});
