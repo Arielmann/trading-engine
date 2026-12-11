@@ -319,3 +319,10 @@ class Helpers(unittest.TestCase):
                 {"exec_session": "2026-03-10", "decided_on": "2026-03-09"}]
         self.assertEqual(pipeline.taint_affected(recs, {"TLT": D(2026, 3, 5)}), ["2026-03-10"])
         self.assertEqual(pipeline.taint_affected(recs, {}), [])
+
+
+class LimitPrice(unittest.TestCase):
+    def test_one_percent_either_side_of_the_close(self):
+        from tr.pipeline import limit_price
+        self.assertEqual(limit_price("buy", 500.0), 505.0)
+        self.assertEqual(limit_price("sell", 89.0), 88.11)

@@ -148,6 +148,14 @@ def on_time(deliveries: List[Dict[str, Any]], exec_session: dt.date, cal: Calend
     return {r.name for r in recipients} <= got
 
 
+LIMIT_PCT = 0.01  # suggested limit: pay at most 1% above, or accept at least 1% below, the last close
+
+
+def limit_price(side: str, close: float) -> float:
+    """Suggested limit for a pre-market or daytime order (FORMULAS 4.8)."""
+    return round(close * (1 + LIMIT_PCT) if side == "buy" else close * (1 - LIMIT_PCT), 2)
+
+
 def _est_shares(target_value: float, close: float, slip_bps: float) -> int:
     return int(math.floor(target_value / (close * (1 + slip_bps / 10_000))))
 
@@ -169,18 +177,25 @@ def build_recommendation(ctx: Context, exec_session: dt.date, decided_on: dt.dat
                 continue
             close = L.last_close.get(o.ticker)
             if o.side == "buy" and close:
-                shares = _est_shares(o.target_value, close, ctx.cfg.slippage_bps)
+                limit = limit_price("buy", close)
+                shares = int(math.floor(o.target_value / limit))  # affordable even at the limit
                 if shares:
                     lines.append({"strategy": fam, "side": "buy", "ticker": o.ticker, "est_shares": shares,
-                                  "stop_pct": o.stop_pct, "reason": o.reason})
+                                  "stop_pct": o.stop_pct, "reason": o.reason, "limit": limit})
                     net[o.ticker] = net.get(o.ticker, 0) + shares
             elif o.side == "sell" and o.ticker in L.positions:
                 shares = L.positions[o.ticker].shares
+                close = L.last_close.get(o.ticker)
                 lines.append({"strategy": fam, "side": "sell", "ticker": o.ticker, "est_shares": shares,
-                              "stop_pct": None, "reason": o.reason})
+                              "stop_pct": None, "reason": o.reason,
+                              "limit": limit_price("sell", close) if close else None})
                 net[o.ticker] = net.get(o.ticker, 0) - shares
-    net_lines = [{"side": "buy" if n > 0 else "sell", "ticker": t, "est_shares": abs(n)}
-                 for t, n in sorted(net.items()) if n]
+    limits = {(ln["side"], ln["ticker"]): ln.get("limit") for ln in lines}
+    net_lines = []
+    for t, n in sorted(net.items()):
+        if n:
+            side = "buy" if n > 0 else "sell"
+            net_lines.append({"side": side, "ticker": t, "est_shares": abs(n), "limit": limits.get((side, t))})
     kind = "changes" if lines else "nothing"
     return {
         "exec_session": exec_session.isoformat(), "decided_on": decided_on.isoformat(),
@@ -189,6 +204,7 @@ def build_recommendation(ctx: Context, exec_session: dt.date, decided_on: dt.dat
         "status": {f: roster.display_status(f) for f in sorted(roster.records)},
         "events": events, "data_hash": data_fingerprint,
         "expires": ctx.cal.open_utc(exec_session).isoformat(),
+        "valid_until": ctx.cal.close_utc(exec_session).isoformat(),
     }
 
 

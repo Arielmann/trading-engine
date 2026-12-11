@@ -12,7 +12,9 @@ def has_word(text, word):
 KINDS = ["changes", "nothing", "data_problem", "late", "kill_switch", "stand_down"]
 REC = {"mode": "practice", "expires": "2026-12-11T14:30:00+00:00",
        "lines": [{"side": "buy", "ticker": "QQQ", "stop_pct": 0.1}, {"side": "sell", "ticker": "TLT", "stop_pct": None}],
-       "net": [{"side": "buy", "ticker": "QQQ", "est_shares": 12}, {"side": "sell", "ticker": "TLT", "est_shares": 8}]}
+       "net": [{"side": "buy", "ticker": "QQQ", "est_shares": 12, "limit": 512.40},
+               {"side": "sell", "ticker": "TLT", "est_shares": 8, "limit": 88.11}],
+       "valid_until": "2026-12-11T21:00:00+00:00"}
 
 
 def payload(kind, repeat=False, rec=REC):
@@ -30,14 +32,16 @@ class Render(unittest.TestCase):
 
     def test_changes_message_lists_each_trade_once_with_the_stop(self):
         m = render(payload("changes"), "en")
-        self.assertIn("BUY 12 QQQ (US tech stocks fund). Sell it if it falls 10% below your price.", m.text)
-        self.assertIn("SELL 8 TLT (long-term US government bonds fund)", m.text)
-        self.assertIn("Trade between 11:00 and 16:30 Israel time.", m.text)  # 14:30 UTC in winter
+        self.assertIn("BUY 12 QQQ (US tech stocks fund), pay at most $512.40. Sell it if it falls 10% below your price.", m.text)
+        self.assertIn("SELL 8 TLT (long-term US government bonds fund), accept at least $88.11", m.text)
+        self.assertIn("Trade today between 11:00 and 23:00 Israel time. Not after that.", m.text)
 
-    def test_summer_time_shows_the_local_open(self):
-        rec = dict(REC, expires="2026-07-10T13:30:00+00:00")
+    def test_summer_time_and_early_close(self):
+        rec = dict(REC, expires="2026-07-10T13:30:00+00:00", valid_until="2026-07-10T20:00:00+00:00")
         m = render(dict(payload("changes", rec=rec), exec_session="2026-07-10"), "en")
-        self.assertIn("16:30 Israel time", m.text)
+        self.assertIn("between 11:00 and 23:00 Israel time", m.text)
+        rec = dict(REC, valid_until="2026-11-27T18:00:00+00:00", expires="2026-11-27T14:30:00+00:00")
+        self.assertIn("and 20:00 Israel time", render(payload("changes", rec=rec), "en").text)  # half day
 
     def test_repeat_is_marked_on_the_second_line(self):
         self.assertIn("Repeat", render(payload("nothing", True), "en").lines[1])

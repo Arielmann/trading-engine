@@ -64,6 +64,13 @@ class Todo(unittest.TestCase):
         self.assertIn("QQQ", [i.ticker for i in waiting(items)])
         self.assertEqual(entries, [])
 
+    def test_item_expires_at_the_close_but_stays_on_the_list(self):
+        r = dict(BUY, valid_until="2026-12-01T21:00:00+00:00")
+        items, _ = build([r], [], OPENS)
+        self.assertFalse(items[0].expired("2026-12-01T22:59:00+02:00"))
+        self.assertTrue(items[0].expired("2026-12-01T23:01:00+02:00"))
+        self.assertEqual(len(waiting(items)), 2)
+
     def test_days_without_trades_add_nothing(self):
         items, _ = build([{"kind": "nothing", "exec_session": "2026-12-02"}], [], OPENS)
         self.assertEqual(items, [])

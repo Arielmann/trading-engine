@@ -45,6 +45,12 @@ class Item:
     recommended: int
     status: Optional[str]  # None = waiting for your answer
     note: Optional[str] = None  # "you_hold_fewer"
+    valid_until: Optional[str] = None  # after this the trade should not be placed any more
+
+    def expired(self, now: str) -> bool:
+        """Too late to place it. Still waits for an answer: Done (if you did it in time) or Skipped."""
+        from tr.journal import parse_time
+        return self.valid_until is not None and parse_time(now) > parse_time(self.valid_until)
 
 
 def _items(recs: Iterable[Dict[str, Any]]) -> List[Tuple[Dict[str, Any], Dict[str, Any]]]:
@@ -74,7 +80,7 @@ def build(recs: Iterable[Dict[str, Any]], answers: Iterable[Answer],
         sess, strat, side, tkr = rec["exec_session"], ln["strategy"], ln["side"], ln["ticker"]
         lid = line_id(sess, strat, side, tkr)
         n = ln["est_shares"]
-        item = Item(lid, sess, strat, side, tkr, n, n, None)
+        item = Item(lid, sess, strat, side, tkr, n, n, None, valid_until=rec.get("valid_until"))
         if side == "sell":
             books, _ = replay(entries)
             held = sum(l.shares for l in books.get((strat, tkr), []))

@@ -207,6 +207,17 @@ positions at once, one per ticker. An idle third holds SHV.
 
 ---
 
+
+### 4.8 Suggested limit price and trading window (messages only)
+
+The practice ledger still fills at the official open (4.x). The message adds, per trade:
+buy limit = round(last close × 1.01, 2): "pay at most"; sell limit = round(last close × 0.99, 2):
+"accept at least". Buy share counts are floor(target value / buy limit), so the order is
+affordable even at the limit. Window: from US pre-market open (main open − 5h30, i.e. 04:00
+New York) to that session's close (early closes respected). After the close the trade is
+expired: not to be placed; it stays on the to-do list until answered. The difference between
+the user's real price and the open is measured by the journal's execution gap (5.6).
+
 ## 5. Performance metrics
 
 ### 5.1 Daily returns

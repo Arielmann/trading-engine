@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, List
 from zoneinfo import ZoneInfo
 
+REGULAR_DAY = dt.timedelta(hours=6, minutes=30)  # 09:30-16:00 New York, used if the close time is missing
 PRE_MARKET = dt.timedelta(hours=5, minutes=30)  # US pre-market opens 04:00 New York, the main market 09:30
 LRI, RLI, PDI = "⁦", "⁧", "⁩"  # direction isolates
 
@@ -18,7 +19,8 @@ TEXT: Dict[str, Dict[str, str]] = {
     "en": {
         "head_practice": "Practice day, no real money",
         "head_live": "Trading day",
-        "when": "Trade between {start} and {time} Israel time.",
+        "when": "Trade today between {start} and {end} Israel time. Not after that.",
+        "limit_buy": "pay at most ${p}", "limit_sell": "accept at least ${p}",
         "buy": "BUY {n} {t}", "sell": "SELL {n} {t}",
         "stop": "Sell it if it falls {p}% below your price.",
         "changes_foot": "Numbers are estimates. Tap Done after you trade.",
@@ -40,7 +42,8 @@ TEXT: Dict[str, Dict[str, str]] = {
     "he": {
         "head_practice": "יום תרגול, בלי כסף אמיתי",
         "head_live": "יום מסחר",
-        "when": "לבצע בין {start} ל־{time} שעון ישראל.",
+        "when": "לבצע היום בין {start} ל־{end} שעון ישראל. לא אחרי זה.",
+        "limit_buy": "לשלם לכל היותר ${p}", "limit_sell": "לקבל לפחות ${p}",
         "buy": "קנייה: {n} {t}", "sell": "מכירה: {n} {t}",
         "stop": "למכור אם הוא יורד {p}% מתחת למחיר שלך.",
         "changes_foot": "המספרים הם הערכה. אחרי הביצוע לוחצים על בוצע.",
@@ -166,7 +169,10 @@ def render(payload: Dict[str, Any], language: str = "en", tz: str = "Asia/Jerusa
                                             day=_day(dt.date.fromisoformat(r["sell_since"]), language)))
     if kind == "changes":
         opens = dt.datetime.fromisoformat(rec["expires"]).astimezone(ZoneInfo(tz))
-        lines.append(t["when"].format(start=_ltr((opens - PRE_MARKET).strftime("%H:%M"), language), time=_ltr(opens.strftime("%H:%M"), language)))
+        ends = (dt.datetime.fromisoformat(rec["valid_until"]) if rec.get("valid_until")
+                else dt.datetime.fromisoformat(rec["expires"]) + REGULAR_DAY).astimezone(ZoneInfo(tz))
+        lines.append(t["when"].format(start=_ltr((opens - PRE_MARKET).strftime("%H:%M"), language),
+                                       end=_ltr(ends.strftime("%H:%M"), language)))
         stops, owner = {}, {}
         for ln in rec.get("lines", []):
             if ln["side"] == "buy":
@@ -178,6 +184,8 @@ def render(payload: Dict[str, Any], language: str = "en", tz: str = "Asia/Jerusa
             name = NAMES[language].get(n["ticker"])
             if name:
                 row += f" ({name})"
+            if n.get("limit"):
+                row += ", " + t["limit_" + n["side"]].format(p=_ltr(f"{n['limit']:,.2f}", language))
             if n["side"] == "buy" and n["ticker"] in stops:
                 row += ". " + t["stop"].format(p=_ltr(str(stops[n["ticker"]]), language))
             if n["side"] == "buy":
