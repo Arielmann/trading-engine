@@ -34,7 +34,7 @@ TEXT: Dict[str, Dict[str, str]] = {
         "kill_switch": "Paused. Don't trade today.",
         "stand_down": "Ignore the earlier message today. Do nothing.",
         "repeat": "Repeat of a message you may already have received.",
-        "remind": "⏰ SELL {n} {t} (since {day})",
+        "remind": "⏰ Late: SELL {n} {t} (was due {day})",
     },
     "he": {
         "head_practice": "יום תרגול, בלי כסף אמיתי",
@@ -56,7 +56,7 @@ TEXT: Dict[str, Dict[str, str]] = {
         "kill_switch": "מושהה. לא לסחור היום.",
         "stand_down": "להתעלם מההודעה הקודמת של היום. לא לעשות כלום.",
         "repeat": "חזרה על הודעה שאולי כבר קיבלת.",
-        "remind": "⏰ מכירה: {n} {t} (מאז {day})",
+        "remind": "⏰ באיחור: מכירה {n} {t} (היה צריך ב{day})",
     },
 }
 # Plain names for every fund we can recommend; the glossary explains "fund" itself.
