@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1b1a" media="(prefers-color-scheme: dark)">
+<title>Daily trades</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d1d1b;--mute:#6b6a64;--line:#e4e2da;--green:#2f7a3e;--green-bg:#e6f1e2;--red:#a8322d;--red-bg:#f8e4e2;--amber:#8a5a0b;--amber-bg:#f7ecd6;--blue:#1f5d99;--blue-bg:#e3eef9;--r:14px}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1b1a;--card:#262624;--ink:#efeee9;--mute:#a5a49d;--line:#3a3936;--green:#8ccf96;--green-bg:#23382a;--red:#f0a19b;--red-bg:#432624;--amber:#efc173;--amber-bg:#3e3220;--blue:#9cc6f0;--blue-bg:#21334a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:520px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 14px 90px}
+header{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 14px}
+h1{font-size:20px;font-weight:600;margin:0}.sub{color:var(--mute);font-size:13px}
+h2{font-size:14px;font-weight:600;color:var(--mute);margin:22px 4px 8px;display:flex;gap:8px;align-items:center}
+.count{background:var(--red-bg);color:var(--red);border-radius:99px;padding:0 8px;font-size:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:10px}.grow{flex:1;min-width:0}
+.side{font-weight:700;font-size:13px;border-radius:8px;padding:3px 8px}.buy{background:var(--green-bg);color:var(--green)}.sell{background:var(--red-bg);color:var(--red)}
+.tk{font-weight:600;font-size:17px;unicode-bidi:isolate;direction:ltr}.name{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}.fact{font-size:13px;background:var(--bg);border-radius:8px;padding:4px 8px}
+.num{unicode-bidi:isolate;direction:ltr}
+.badge{font-size:12px;border-radius:99px;padding:2px 9px;white-space:nowrap}.late{background:var(--red-bg);color:var(--red)}.keep{background:var(--green-bg);color:var(--green)}.now{background:var(--amber-bg);color:var(--amber)}.exp{background:var(--line);color:var(--mute)}.est{background:var(--amber-bg);color:var(--amber)}
+.btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+button{font:inherit;font-size:15px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:11px 6px;min-height:44px;cursor:pointer}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.link{background:none;border:none;color:var(--blue);padding:4px 0;min-height:0;font-size:14px}
+.q{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--blue-bg);color:var(--blue);font-size:12px;font-weight:700;border:none;padding:0;min-height:0;margin-inline-start:4px;vertical-align:1px}
+.empty{color:var(--mute);text-align:center;padding:18px}
+.done-line{color:var(--mute);font-size:14px;margin-top:8px}
+.toggle{display:flex;gap:4px;background:var(--line);border-radius:10px;padding:3px}.toggle button{border:none;padding:6px 10px;min-height:0;font-size:13px;background:none}.toggle button.on{background:var(--card)}
+.sheet-wrap{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center;z-index:9}.sheet-wrap.open{display:flex}
+.sheet{background:var(--card);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 18px max(18px,env(safe-area-inset-bottom));max-height:85vh;overflow:auto}
+.sheet h3{margin:0 0 2px;font-size:18px}.reason{display:flex;gap:10px;margin:12px 0}.reason b{display:block}
+.ico{width:28px;height:28px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}.stat{background:var(--bg);border-radius:10px;text-align:center;padding:8px 2px}.stat b{display:block;font-size:17px}.stat span{font-size:11px;color:var(--mute)}
+.strip{display:flex;gap:2px;align-items:flex-end;height:22px;margin-top:10px}.strip i{flex:1;border-radius:2px}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}input{font:inherit;width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.err{color:var(--red);font-size:13px;min-height:18px}
+.toast{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;display:none}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1 id="t-title"></h1><div class="sub" id="t-sub"></div></div>
+<div class="toggle" role="group" aria-label="Language"><button data-lang="en">EN</button><button data-lang="he">עב</button></div></header>
+<section id="todo"></section>
+<section id="positions"></section>
+</main>
+<div class="sheet-wrap" id="sheet" role="dialog" aria-modal="true"><div class="sheet" id="sheet-body"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const T={en:{title:"Today",sub:"Practice — no real money",todo:"To do",positions:"My positions",nothingTodo:"Nothing to do right now.",noPos:"You don't hold anything yet.",
+buy:"BUY",sell:"SELL",payMost:"pay at most",acceptLeast:"accept at least",stop:"sell if it falls",below:"below your price",until:"Trade until",done:"Done",diff:"Different",skip:"Skipped",why:"Why?",
+keep:"Keep",sellToday:"Sell today",late:"Late",expired:"Time's up — did you do it?",held:"held",days:"trading days",bought:"bought",wasDue:"was due",shares:"shares",
+whyBuy:"Why buy now",whenSell:"When we sell",whyWorks:"Why it works",struggles:"When it struggles",past:"In past testing",trades:"trades",won:"won",typical:"usually held",worst:"worst trade",
+recorded:"Saved",sharesL:"Shares",priceL:"Price per share ($), or leave empty",save:"Save",cancel:"Cancel",needShares:"Enter a whole number of shares",estimated:"estimated",
+gloss:{stop:"A safety rule: if the price falls this far below what you paid, you sell, so a bad trade can't grow.",limit:"The most you'll pay (buy) or the least you'll accept (sell). If the price is worse, the order simply doesn't happen.",fund:"A fund holds many investments in one package. You buy it like one share."}},
+he:{title:"היום",sub:"תרגול — בלי כסף אמיתי",todo:"לביצוע",positions:"ההחזקות שלי",nothingTodo:"אין מה לעשות כרגע.",noPos:"עדיין אין לך החזקות.",
+buy:"קנייה",sell:"מכירה",payMost:"לשלם לכל היותר",acceptLeast:"לקבל לפחות",stop:"למכור אם יורד",below:"מתחת למחיר שלך",until:"לבצע עד",done:"בוצע",diff:"אחרת",skip:"דילגתי",why:"למה?",
+keep:"להחזיק",sellToday:"למכור היום",late:"באיחור",expired:"הזמן עבר — ביצעת?",held:"מוחזק",days:"ימי מסחר",bought:"נקנה",wasDue:"היה צריך ב־",shares:"יחידות",
+whyBuy:"למה לקנות עכשיו",whenSell:"מתי מוכרים",whyWorks:"למה זה עובד",struggles:"מתי זה מתקשה",past:"בבדיקות עבר",trades:"עסקאות",won:"הצליחו",typical:"זמן החזקה רגיל",worst:"העסקה הגרועה",
+recorded:"נשמר",sharesL:"כמות",priceL:"מחיר ליחידה ($), או להשאיר ריק",save:"שמירה",cancel:"ביטול",needShares:"צריך מספר שלם של יחידות",estimated:"הערכה",
+gloss:{stop:"כלל ביטחון: אם המחיר יורד עד כאן מתחת למה ששילמת, מוכרים, כדי שעסקה גרועה לא תתגדל.",limit:"הכי הרבה שתשלם (בקנייה) או הכי מעט שתקבל (במכירה). אם המחיר גרוע יותר, הפקודה פשוט לא מתבצעת.",fund:"קרן מחזיקה הרבה השקעות בחבילה אחת. קונים אותה כמו מניה אחת."}}};
+let DATA=window.APP_DATA||{now:"2026-12-11T13:00:00+02:00",
+names:{en:{QQQ:"US tech stocks fund",TLT:"long-term US government bonds fund",GLD:"gold fund",SPY:"500 biggest US companies fund"},he:{QQQ:"קרן מניות טכנולוגיה אמריקאית",TLT:"קרן אג״ח ממשלתי ארוך טווח בארה״ב",GLD:"קרן זהב",SPY:"קרן 500 החברות הגדולות בארה״ב"}},
+todo:[{line:"2026-12-11:S1:buy:QQQ",strategy:"S1",side:"buy",ticker:"QQQ",shares:12,limit:512.4,stop:10,until:"23:00",expired:false},
+{line:"2026-12-11:S2:sell:TLT",strategy:"S2",side:"sell",ticker:"TLT",shares:8,limit:88.11,until:"23:00",expired:false},
+{line:"2026-12-09:S2:sell:GLD",strategy:"S2",side:"sell",ticker:"GLD",shares:5,limit:196.2,until:"23:00",expired:true,day:"2026-12-09"}],
+positions:[{strategy:"S2",ticker:"GLD",shares:5,bought:"2026-10-01",held:50,status:"overdue",since:"2026-12-09",pnl:+212.5,estimated:false},
+{strategy:"S2",ticker:"TLT",shares:8,bought:"2026-11-03",held:27,status:"sell_now",pnl:-41.2,estimated:true},
+{strategy:"S1",ticker:"SPY",shares:6,bought:"2026-09-15",held:62,status:"keep",pnl:+188.0,estimated:false}],
+why:{S1:{en:{name:"Trend follower",why_buy:"Its price rose above its average of the last 200 days. That usually means a long rise has started.",when_sell:"When the price falls back below that average. Or at once if it drops 10% below what you paid.",why_works:"Markets tend to keep moving the same way for months. We ride the long rises and step aside in long falls.",when_struggles:"Choppy markets that go up and down without direction. Expect several small losses in a row."},
+he:{name:"עוקב מגמה",why_buy:"המחיר עלה מעל הממוצע שלו ב־200 הימים האחרונים. בדרך כלל זה סימן שהתחילה עלייה ארוכה.",when_sell:"כשהמחיר יורד חזרה מתחת לממוצע הזה. או מיד אם הוא יורד 10% מתחת למה ששילמת.",why_works:"שווקים נוטים להמשיך באותו כיוון במשך חודשים. אנחנו עולים על העליות הארוכות וזזים הצידה בירידות הארוכות.",when_struggles:"שווקים הפכפכים שעולים ויורדים בלי כיוון. צפויים כמה הפסדים קטנים ברצף."},
+stats:{trades:24,won:58,typical:"4–10 wk",worst:-10,strip:[.6,-.3,.9,-.25,-.35,1,.4,-.2,.55,.7,-.3,.45,-.25,.8,.35,-.4,.65,-.2,.5,-.3,.75,.45,-.25,.6]}},
+S2:{en:{name:"Monthly winners",why_buy:"It was one of the 3 best performers of our 6 funds over the past year, and its price is still rising.",when_sell:"We check once a month. We sell when it is no longer in the top 3. Or at once if it drops 10% below what you paid.",why_works:"Investments that did well over the past year tend to keep doing well for a while longer.",when_struggles:"Sudden turns, when last year's leaders fall hard all at once."},
+he:{name:"מנצחי החודש",why_buy:"היא הייתה אחת מ־3 הקרנות הטובות מתוך 6 הקרנות שלנו בשנה האחרונה, והמחיר שלה עדיין עולה.",when_sell:"בודקים פעם בחודש. מוכרים כשהיא כבר לא ב־3 הטובות. או מיד אם היא יורדת 10% מתחת למה ששילמת.",why_works:"השקעות שהצליחו בשנה האחרונה נוטות להמשיך להצליח עוד זמן מה.",when_struggles:"תפניות פתאומיות, כשהמובילות של השנה שעברה נופלות חזק בבת אחת."},
+stats:{trades:41,won:54,typical:"1–3 mo",worst:-10,strip:[.4,.6,-.3,.2,-.5,.7,.3,-.2,.9,-.4,.5,.3,-.3,.6,.2,-.2,.4,.8,-.6,.3,.5,-.2,.7,.4]}}}};
+let lang=localStorage.getItem("lang")||"en";const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const iso=n=>`<span class="num">${esc(n)}</span>`;
+const money=(v,sign)=>iso((v<0?"−$":(sign?"+$":"$"))+Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}));
+function day(d){const x=new Date(d+"T12:00:00Z");return x.toLocaleDateString(lang==="he"?"he-IL":"en-GB",{weekday:"short",day:"numeric",month:"short"})}
+function due(d){const t=T[lang];return lang==="he"?t.wasDue+day(d):t.wasDue+" "+day(d)}
+function q(key){return `<button class="q" aria-label="?" onclick="gloss('${key}')">?</button>`}
+function render(){const t=T[lang];document.documentElement.lang=lang;document.documentElement.dir=lang==="he"?"rtl":"ltr";
+document.querySelectorAll("[data-lang]").forEach(b=>b.classList.toggle("on",b.dataset.lang===lang));
+$("#t-title").textContent=t.title;$("#t-sub").textContent=t.sub;
+const open=DATA.todo.filter(i=>!i.answered);
+let h=`<h2>${t.todo}${open.length?` <span class="count">${open.length}</span>`:""}</h2>`;
+if(!open.length)h+=`<div class="card empty">${t.nothingTodo}</div>`;
+for(const i of open){const nm=(DATA.names[lang]||{})[i.ticker]||"";
+h+=`<div class="card"><div class="row"><span class="side ${i.side}">${t[i.side]}</span><div class="grow"><span class="tk">${iso(i.shares)} ${iso(i.ticker)}</span><div class="name">${esc(nm)} ${q("fund")}</div></div>
+${i.expired?`<span class="badge exp">${i.day?due(i.day):""}</span>`:""}</div>
+<div class="facts"><span class="fact">${i.side==="buy"?t.payMost:t.acceptLeast} ${money(i.limit)} ${q("limit")}</span>
+${i.stop?`<span class="fact">${t.stop} ${iso(i.stop+"%")} ${q("stop")}</span>`:""}
+${i.expired?`<span class="fact">${t.expired}</span>`:`<span class="fact">${t.until} ${iso(i.until)}</span>`}</div>
+<div class="btns"><button class="primary" onclick="answer('${i.line}','done')">${t.done}</button><button onclick="different('${i.line}')">${t.diff}</button><button onclick="answer('${i.line}','skipped')">${t.skip}</button></div>
+<button class="link" onclick="why('${i.strategy}','${i.line}')">${t.why}</button></div>`}
+$("#todo").innerHTML=h;
+const order={overdue:0,sell_now:1,keep:2};
+let p=`<h2>${t.positions}</h2>`;if(!DATA.positions.length)p+=`<div class="card empty">${t.noPos}</div>`;
+for(const x of [...DATA.positions].sort((a,b)=>order[a.status]-order[b.status])){
+const b=x.status==="overdue"?`<span class="badge late">⏰ ${t.late}</span>`:x.status==="sell_now"?`<span class="badge now">${t.sellToday}</span>`:`<span class="badge keep">${t.keep}</span>`;
+p+=`<div class="card"><div class="row"><div class="grow"><span class="tk">${iso(x.shares)} ${iso(x.ticker)}</span><div class="name">${esc((DATA.names[lang]||{})[x.ticker]||"")}</div></div>
+<div style="text-align:end"><div style="font-weight:600;color:${x.pnl>=0?"var(--green)":"var(--red)"}">${money(x.pnl,true)}</div>${x.estimated?`<span class="badge est">${t.estimated}</span>`:""}</div></div>
+<div class="facts">${b}<span class="fact">${t.held} ${iso(x.held)} ${t.days}</span>${x.since?`<span class="fact">${due(x.since)}</span>`:""}</div>
+<button class="link" onclick="why('${x.strategy}')">${t.why}</button></div>`}
+$("#positions").innerHTML=p}
+function sheet(html){$("#sheet-body").innerHTML=html;$("#sheet").classList.add("open")}
+$("#sheet").addEventListener("click",e=>{if(e.target.id==="sheet")$("#sheet").classList.remove("open")});
+function gloss(k){sheet(`<p style="margin:0 0 14px">${esc(T[lang].gloss[k])}</p><button onclick="$('#sheet').classList.remove('open')" style="width:100%">OK</button>`)}
+function why(s){const t=T[lang],w=DATA.why[s],r=w[lang],st=w.stats;
+const R=(ic,bg,fg,k,v)=>`<div class="reason"><div class="ico" style="background:var(${bg});color:var(${fg})">${ic}</div><div><b>${t[k]}</b>${esc(r[v])}</div></div>`;
+sheet(`<h3>${esc(r.name)}</h3>${R("↗","--green-bg","--green","whyBuy","why_buy")}${R("⎋","--amber-bg","--amber","whenSell","when_sell")}${R("✦","--blue-bg","--blue","whyWorks","why_works")}${R("!","--red-bg","--red","struggles","when_struggles")}
+<div class="sub" style="margin-top:14px">${t.past}</div><div class="stats"><div class="stat"><b>${iso(st.trades)}</b><span>${t.trades}</span></div><div class="stat" style="background:var(--green-bg)"><b style="color:var(--green)">${iso(st.won+"%")}</b><span>${t.won}</span></div><div class="stat"><b style="font-size:14px">${iso(st.typical)}</b><span>${t.typical}</span></div><div class="stat" style="background:var(--red-bg)"><b style="color:var(--red)">${iso(st.worst+"%")}</b><span>${t.worst}</span></div></div>
+<div class="strip" dir="ltr">${st.strip.map(v=>`<i style="height:${Math.round(Math.abs(v)*100)}%;background:var(${v>=0?"--green":"--red"})"></i>`).join("")}</div>`)}
+function different(line){const t=T[lang],i=DATA.todo.find(x=>x.line===line);
+sheet(`<h3>${t[i.side]} ${iso(i.ticker)}</h3><label for="f-sh">${t.sharesL}</label><input id="f-sh" inputmode="numeric" value="${i.shares}"><label for="f-pr">${t.priceL}</label><input id="f-pr" inputmode="decimal"><div class="err" id="f-err"></div>
+<div class="btns" style="grid-template-columns:1fr 1fr"><button onclick="$('#sheet').classList.remove('open')">${t.cancel}</button><button class="primary" onclick="saveDiff('${line}')">${t.save}</button></div>`);
+$("#f-sh").oninput=()=>$("#f-err").textContent=""}
+function saveDiff(line){const n=Number($("#f-sh").value),p=$("#f-pr").value.trim();
+if(!Number.isInteger(n)||n<=0){$("#f-err").textContent=T[lang].needShares;return}
+if(p&&!(Number(p)>0)){$("#f-err").textContent="$";return}
+answer(line,"different",{shares:n,price:p?Number(p):null});$("#sheet").classList.remove("open")}
+async function answer(line,status,extra={}){const a={line,status,answered_at:new Date().toISOString(),...extra};
+const q=JSON.parse(localStorage.getItem("outbox")||"[]");q.push(a);localStorage.setItem("outbox",JSON.stringify(q));
+DATA.todo.find(x=>x.line===line).answered=status;render();toast(T[lang].recorded);flush()}
+async function flush(){if(!window.API_URL)return;const q=JSON.parse(localStorage.getItem("outbox")||"[]");
+while(q.length){try{const r=await fetch(window.API_URL+"/answers",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(q[0])});if(!r.ok)break;q.shift();localStorage.setItem("outbox",JSON.stringify(q))}catch(e){break}}}
+function toast(s){const e=$("#toast");e.textContent=s;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",1600)}
+document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{lang=b.dataset.lang;localStorage.setItem("lang",lang);render()});
+window.addEventListener("online",flush);render();flush();
+</script>
+</body>
+</html>
