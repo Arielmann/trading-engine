@@ -25,6 +25,13 @@ class Rationale(unittest.TestCase):
                 he = re.findall(r"\d+", langs["he"][k])
                 self.assertEqual(sorted(en), sorted(he), (fam, k))
 
+    def test_the_app_does_the_checking_not_you(self):
+        for fam in RATIONALE:
+            self.assertIn("SELL", RATIONALE[fam]["en"]["when_sell"], fam)
+            self.assertIn("for you", RATIONALE[fam]["en"]["when_sell"], fam)
+            self.assertIn("בשבילך", RATIONALE[fam]["he"]["when_sell"], fam)
+            self.assertNotIn("We check", RATIONALE[fam]["en"]["when_sell"], fam)
+
     def test_numbers_match_the_strategy_settings(self):
         """If a strategy setting changes, this fails until the explanation is updated too."""
         P1, P2, P3 = specs.TrendFollower.PARAMS, specs.MonthlyWinners.PARAMS, specs.DipBuyer.PARAMS
