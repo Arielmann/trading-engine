@@ -11,13 +11,14 @@ from dataclasses import dataclass
 from typing import Any, Dict, List
 from zoneinfo import ZoneInfo
 
+PRE_MARKET = dt.timedelta(hours=5, minutes=30)  # US pre-market opens 04:00 New York, the main market 09:30
 LRI, RLI, PDI = "⁦", "⁧", "⁩"  # direction isolates
 
 TEXT: Dict[str, Dict[str, str]] = {
     "en": {
         "head_practice": "Practice day, no real money",
         "head_live": "Trading day",
-        "when": "Place before the open: {time} Israel time.",
+        "when": "Trade between {start} and {time} Israel time.",
         "buy": "BUY {n} {t}", "sell": "SELL {n} {t}",
         "stop": "Sell it if it falls {p}% below your price.",
         "changes_foot": "Numbers are estimates. Tap Done after you trade.",
@@ -39,7 +40,7 @@ TEXT: Dict[str, Dict[str, str]] = {
     "he": {
         "head_practice": "יום תרגול, בלי כסף אמיתי",
         "head_live": "יום מסחר",
-        "when": "להזין לפני הפתיחה: {time} שעון ישראל.",
+        "when": "לבצע בין {start} ל־{time} שעון ישראל.",
         "buy": "קנייה: {n} {t}", "sell": "מכירה: {n} {t}",
         "stop": "למכור אם הוא יורד {p}% מתחת למחיר שלך.",
         "changes_foot": "המספרים הם הערכה. אחרי הביצוע לוחצים על בוצע.",
@@ -165,7 +166,7 @@ def render(payload: Dict[str, Any], language: str = "en", tz: str = "Asia/Jerusa
                                             day=_day(dt.date.fromisoformat(r["sell_since"]), language)))
     if kind == "changes":
         opens = dt.datetime.fromisoformat(rec["expires"]).astimezone(ZoneInfo(tz))
-        lines.append(t["when"].format(time=_ltr(opens.strftime("%H:%M"), language)))
+        lines.append(t["when"].format(start=_ltr((opens - PRE_MARKET).strftime("%H:%M"), language), time=_ltr(opens.strftime("%H:%M"), language)))
         stops, owner = {}, {}
         for ln in rec.get("lines", []):
             if ln["side"] == "buy":

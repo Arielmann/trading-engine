@@ -32,7 +32,7 @@ class Render(unittest.TestCase):
         m = render(payload("changes"), "en")
         self.assertIn("BUY 12 QQQ (US tech stocks fund). Sell it if it falls 10% below your price.", m.text)
         self.assertIn("SELL 8 TLT (long-term US government bonds fund)", m.text)
-        self.assertIn("16:30 Israel time", m.text)  # 14:30 UTC in winter
+        self.assertIn("Trade between 11:00 and 16:30 Israel time.", m.text)  # 14:30 UTC in winter
 
     def test_summer_time_shows_the_local_open(self):
         rec = dict(REC, expires="2026-07-10T13:30:00+00:00")
