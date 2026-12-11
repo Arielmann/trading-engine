@@ -14,10 +14,10 @@ PROTECTED_PREFIXES = ("formulas", "harness", "gate", "strategies", "roster", "mo
 def imports_journal(path: pathlib.Path) -> bool:
     tree = ast.parse(path.read_text())
     for node in ast.walk(tree):
-        if isinstance(node, ast.Import) and any("journal" in a.name for a in node.names):
+        if isinstance(node, ast.Import) and any(("journal" in a.name or "todo" in a.name) for a in node.names):
             return True
         if isinstance(node, ast.ImportFrom):
-            if (node.module and "journal" in node.module) or any(a.name == "journal" for a in node.names):
+            if (node.module and ("journal" in node.module or "todo" in node.module)) or any(a.name in ("journal", "todo") for a in node.names):
                 return True
     return False
 
