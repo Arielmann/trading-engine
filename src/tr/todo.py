@@ -106,3 +106,57 @@ def waiting(items: List[Item]) -> List[Item]:
 def holdings(entries: List[Entry]) -> Dict[Tuple[str, str], int]:
     books, _ = replay(entries)
     return {k: sum(l.shares for l in lots) for k, lots in books.items()}
+
+
+# ------------------------------------------------------------ your positions and reminders
+
+KEEP, SELL_NOW, OVERDUE = "keep", "sell_now", "overdue"
+
+
+@dataclass
+class Position:
+    strategy: str
+    ticker: str
+    shares: int
+    bought_on: str  # the trade day of the first buy still held
+    sessions_held: int
+    status: str  # keep / sell_now / overdue
+    sell_since: Optional[str] = None  # trade day the sell was first recommended
+
+
+def my_positions(items: List[Item], entries: List[Entry], sessions: List[str], today: str) -> List[Position]:
+    """Everything you really hold, with what to do about it.
+
+    keep      the system still holds it too: nothing to do; the next message will say when to sell.
+    sell_now  a sell for it is waiting for your answer, recommended for today or the next session.
+    overdue   a sell was recommended on an earlier day and you have not sold (or you answered
+              Skipped): you are holding something the system already left. Reminded every day.
+    sessions is the trading calendar (ISO dates), used to count how long you have held.
+    """
+    held = holdings(entries)
+    first_buy: Dict[Tuple[str, str], str] = {}
+    for e in sorted(entries, key=lambda e: e.timestamp):
+        k = (e.strategy, e.ticker)
+        if e.side == "buy" and k not in first_buy:
+            first_buy[k] = e.timestamp[:10]
+        if e.side == "sell" and k not in held:
+            first_buy.pop(k, None)
+    open_sells: Dict[Tuple[str, str], str] = {}
+    for i in items:
+        if i.side == "sell" and i.status in (None, SKIPPED):
+            open_sells.setdefault((i.strategy, i.ticker), i.exec_session)
+        if i.side == "sell" and i.status in (DONE, DIFFERENT):
+            open_sells.pop((i.strategy, i.ticker), None)
+    out = []
+    for (strat, tkr), n in sorted(held.items()):
+        bought = first_buy.get((strat, tkr), today)
+        count = sum(1 for s in sessions if bought <= s <= today)
+        since = open_sells.get((strat, tkr))
+        status = KEEP if since is None else (SELL_NOW if since >= today else OVERDUE)
+        out.append(Position(strat, tkr, n, bought, count, status, since))
+    return out
+
+
+def reminders(positions: List[Position]) -> List[Position]:
+    """Positions to mention at the top of every message until you act: overdue sells first."""
+    return sorted((p for p in positions if p.status == OVERDUE), key=lambda p: p.sell_since or "")

@@ -34,6 +34,7 @@ TEXT: Dict[str, Dict[str, str]] = {
         "kill_switch": "Paused. Don't trade today.",
         "stand_down": "Ignore the earlier message today. Do nothing.",
         "repeat": "Repeat of a message you may already have received.",
+        "remind": "Reminder: SELL {n} {t}. Recommended {day}, not marked done yet.",
     },
     "he": {
         "head_practice": "יום תרגול, בלי כסף אמיתי",
@@ -55,6 +56,7 @@ TEXT: Dict[str, Dict[str, str]] = {
         "kill_switch": "מושהה. לא לסחור היום.",
         "stand_down": "להתעלם מההודעה הקודמת של היום. לא לעשות כלום.",
         "repeat": "חזרה על הודעה שאולי כבר קיבלת.",
+        "remind": "תזכורת: מכירה {n} {t}. הומלץ ב{day}, עדיין לא סומן כבוצע.",
     },
 }
 # Plain names for every fund we can recommend; the glossary explains "fund" itself.
@@ -157,6 +159,10 @@ def render(payload: Dict[str, Any], language: str = "en", tz: str = "Asia/Jerusa
     lines: List[str] = [f"{head} - {_day(session, language)}"]
     if payload.get("repeat"):
         lines.append(t["repeat"])
+    if kind in ("changes", "nothing"):  # never on stop days: those say do nothing
+        for r in payload.get("reminders", []):
+            lines.append(t["remind"].format(n=_ltr(str(r["shares"]), language), t=_ltr(r["ticker"], language),
+                                            day=_day(dt.date.fromisoformat(r["sell_since"]), language)))
     if kind == "changes":
         opens = dt.datetime.fromisoformat(rec["expires"]).astimezone(ZoneInfo(tz))
         lines.append(t["when"].format(time=_ltr(opens.strftime("%H:%M"), language)))

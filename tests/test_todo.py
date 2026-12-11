@@ -71,3 +71,36 @@ class Todo(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Positions(unittest.TestCase):
+    SESS = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-07", "2026-12-08",
+            "2026-12-09", "2026-12-10", "2026-12-11"]
+
+    def run_(self, answers, today):
+        items, entries = build([BUY, SELL], answers, OPENS)
+        return todo.my_positions(items, entries, self.SESS, today)
+
+    def test_before_the_sell_you_just_keep(self):
+        items, entries = build([BUY], [ans("2026-12-01", "S1", "buy", "QQQ", todo.DONE)], OPENS)
+        [p] = todo.my_positions(items, entries, self.SESS, "2026-12-04")
+        self.assertEqual((p.ticker, p.shares, p.status, p.sessions_held), ("QQQ", 12, todo.KEEP, 4))
+        self.assertEqual(todo.reminders([p]), [])
+
+    def test_sell_day_says_sell_now(self):
+        [p] = self.run_([ans("2026-12-01", "S1", "buy", "QQQ", todo.DONE)], "2026-12-09")
+        self.assertEqual(p.status, todo.SELL_NOW)
+
+    def test_unanswered_sell_becomes_a_daily_reminder(self):
+        [p] = self.run_([ans("2026-12-01", "S1", "buy", "QQQ", todo.DONE)], "2026-12-11")
+        self.assertEqual((p.status, p.sell_since), (todo.OVERDUE, "2026-12-09"))
+        self.assertEqual(todo.reminders([p]), [p])
+
+    def test_skipping_a_sell_still_reminds_you(self):
+        a = [ans("2026-12-01", "S1", "buy", "QQQ", todo.DONE), ans("2026-12-09", "S1", "sell", "QQQ", todo.SKIPPED)]
+        [p] = self.run_(a, "2026-12-11")
+        self.assertEqual(p.status, todo.OVERDUE)
+
+    def test_selling_ends_the_reminders(self):
+        a = [ans("2026-12-01", "S1", "buy", "QQQ", todo.DONE), ans("2026-12-09", "S1", "sell", "QQQ", todo.DONE)]
+        self.assertEqual(self.run_(a, "2026-12-11"), [])

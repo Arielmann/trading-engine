@@ -118,3 +118,16 @@ class HoldHint(unittest.TestCase):
         self.assertIn("Half of them were held between", text)
         he = how_we_know(self.stats([15, 20, 30, 40] * 6), "he")
         self.assertIn("⁦24⁩", he)
+
+
+class Reminders(unittest.TestCase):
+    R = [{"ticker": "GLD", "shares": 5, "sell_since": "2026-12-09"}]
+
+    def test_reminder_repeats_on_normal_days(self):
+        for kind in ("nothing", "changes"):
+            p = dict(payload(kind), reminders=self.R)
+            self.assertIn("Reminder: SELL 5 GLD. Recommended Wed 9 Dec", render(p, "en").text)
+
+    def test_no_reminder_on_days_we_say_do_nothing(self):
+        for kind in ("data_problem", "kill_switch", "stand_down", "late"):
+            self.assertNotIn("Reminder", render(dict(payload(kind), reminders=self.R), "en").text)
