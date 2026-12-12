@@ -135,3 +135,29 @@ class Reminders(unittest.TestCase):
     def test_no_reminder_on_days_we_say_do_nothing(self):
         for kind in ("data_problem", "kill_switch", "stand_down", "late"):
             self.assertNotIn("\u23f0", render(dict(payload(kind), reminders=self.R), "en").text)
+
+
+class TelegramButtons(unittest.TestCase):
+    REC2 = dict(REC, lines=[{"strategy": "S1", "side": "buy", "ticker": "QQQ", "stop_pct": 0.1},
+                            {"strategy": "S2", "side": "sell", "ticker": "TLT", "stop_pct": None}])
+
+    def test_one_row_per_trade_with_done_and_skipped(self):
+        from tr.render import telegram_buttons
+        kb = telegram_buttons(payload("changes", rec=self.REC2), "en", "https://app.example")
+        rows = kb["inline_keyboard"]
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(rows[0][0]["callback_data"], "a|done|2026-12-11:S1:buy:QQQ")
+        self.assertEqual(rows[1][1]["callback_data"], "a|skipped|2026-12-11:S2:sell:TLT")
+        self.assertEqual(rows[0][2]["url"], "https://app.example#2026-12-11:S1:buy:QQQ")
+
+    def test_line_ids_match_the_to_do_list(self):
+        from tr.render import telegram_buttons
+        from tr.todo import line_id
+        kb = telegram_buttons(payload("changes", rec=self.REC2), "he")
+        self.assertEqual(kb["inline_keyboard"][0][0]["callback_data"].split("|", 2)[2],
+                         line_id("2026-12-11", "S1", "buy", "QQQ"))
+
+    def test_no_buttons_when_there_is_nothing_to_do(self):
+        from tr.render import telegram_buttons
+        for kind in ("nothing", "data_problem", "late", "kill_switch", "stand_down"):
+            self.assertIsNone(telegram_buttons(payload(kind), "en"))

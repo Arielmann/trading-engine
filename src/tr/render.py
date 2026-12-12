@@ -202,3 +202,37 @@ def render(payload: Dict[str, Any], language: str = "en", tz: str = "Asia/Jerusa
         text = "\n".join(RLI + ln + PDI for ln in lines)
     subject = lines[0] if kind == "changes" else f"{lines[0]} - {t[kind]}"
     return Message(subject=subject.replace(LRI, "").replace(PDI, "").replace(RLI, ""), text=text, lines=lines)
+
+
+# ------------------------------------------------------------ Telegram answer buttons
+
+BUTTONS = {"en": {"done": "✅ Done", "skipped": "Skipped", "different": "Different…", "open": "Open the app"},
+           "he": {"done": "✅ בוצע", "skipped": "דילגתי", "different": "אחרת…", "open": "פתח את האפליקציה"}}
+
+
+def telegram_buttons(payload: Dict[str, Any], language: str = "en", app_url: str | None = None) -> Dict[str, Any] | None:
+    """Inline keyboard: one row per trade, so you can answer without opening the app.
+
+    Done and Skipped answer at once (callback_data "a|<status>|<line id>", at most 64 bytes, a
+    Telegram limit). Different opens the app at that trade, because it needs numbers typed in.
+    Only trade messages get buttons; messages that say do nothing get none.
+    """
+    if payload.get("kind") != "changes":
+        return None
+    b = BUTTONS[language]
+    rec = payload["recommendation"]
+    rows = []
+    for ln in rec.get("lines", []):
+        lid = f"{payload['exec_session']}:{ln['strategy']}:{ln['side']}:{ln['ticker']}"
+        label = f"{'BUY' if ln['side'] == 'buy' else 'SELL'} {ln['ticker']}"
+        row = [{"text": f"{label}: {b['done']}", "callback_data": f"a|done|{lid}"},
+               {"text": b["skipped"], "callback_data": f"a|skipped|{lid}"}]
+        if app_url:
+            row.append({"text": b["different"], "url": f"{app_url}#{lid}"})
+        for btn in row:
+            if "callback_data" in btn:
+                assert len(btn["callback_data"].encode()) <= 64, btn
+        rows.append(row)
+    if app_url:
+        rows.append([{"text": b["open"], "url": app_url}])
+    return {"inline_keyboard": rows}
