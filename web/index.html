@@ -38,6 +38,11 @@ button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .strip{display:flex;gap:2px;align-items:flex-end;height:22px;margin-top:10px}.strip i{flex:1;border-radius:2px}
 label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}input{font:inherit;width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .err{color:var(--red);font-size:13px;min-height:18px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 0 max(6px,env(safe-area-inset-bottom))}
+nav button{border:none;background:none;flex:1;max-width:173px;font-size:12px;color:var(--mute);padding:6px 0;min-height:48px;display:flex;flex-direction:column;align-items:center;gap:2px}nav button.on{color:var(--ink);font-weight:600}nav b{font-size:20px;line-height:1;font-weight:400}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600}.dot{width:10px;height:10px;border-radius:50%}
+.big{font-size:22px;font-weight:600}.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%}
+.hidden{display:none}
 .toast{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;display:none}
 </style>
 </head>
@@ -45,19 +50,21 @@ label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}input{fon
 <main>
 <header><div><h1 id="t-title"></h1><div class="sub" id="t-sub"></div></div>
 <div class="toggle" role="group" aria-label="Language"><button data-lang="en">EN</button><button data-lang="he">עב</button></div></header>
-<section id="todo"></section>
-<section id="positions"></section>
+<div id="v-today"><section id="todo"></section>
+<section id="positions"></section></div>
+<div id="v-strat" class="hidden"></div>
 </main>
+<nav id="nav"><button data-view="today"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m9 12 2 2 4-4"/></svg><span id="n-today"></span></button><button data-view="strat"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-9"/></svg><span id="n-strat"></span></button></nav>
 <div class="sheet-wrap" id="sheet" role="dialog" aria-modal="true"><div class="sheet" id="sheet-body"></div></div>
 <div class="toast" id="toast"></div>
 <script>
-const T={en:{title:"Today",sub:"Practice — no real money",todo:"To do",positions:"My positions",nothingTodo:"Nothing to do right now.",noPos:"You don't hold anything yet.",
+const T={en:{nToday:"Today",nStrat:"Strategies",stratTitle:"Strategies",stratSub:"How each one is doing, in practice since 1 Dec",added:"added to the portfolio",points:"points",winRate:"of trades won",avgWin:"average win",avgLoss:"average loss",withoutBest:"without its best trade",tooFew:"Too few trades yet to judge",st_early:"Too early to tell",st_ok:"Working as expected",st_rough:"Rougher than usual, still normal",st_paused:"Paused, not behaving as expected",share:"of the money",openTrades:"open now",title:"Today",sub:"Practice — no real money",todo:"To do",positions:"My positions",nothingTodo:"Nothing to do right now.",noPos:"You don't hold anything yet.",
 buy:"BUY",sell:"SELL",payMost:"pay at most",acceptLeast:"accept at least",stop:"sell if it falls",below:"below your price",until:"Trade until",done:"Done",diff:"Different",skip:"Skipped",why:"Why?",
 keep:"Keep",sellToday:"Sell today",late:"Late",expired:"Time's up — did you do it?",held:"held",days:"trading days",bought:"bought",wasDue:"was due",shares:"shares",
 whyBuy:"Why buy now",whenSell:"When you'll be told to sell",whyWorks:"Why it works",struggles:"When it struggles",past:"In past testing",trades:"trades",won:"won",typical:"usually held",worst:"worst trade",
 recorded:"Saved",sharesL:"Shares",priceL:"Price per share ($), or leave empty",save:"Save",cancel:"Cancel",needShares:"Enter a whole number of shares",estimated:"estimated",
 gloss:{stop:"A safety rule: if the price falls this far below what you paid, you sell, so a bad trade can't grow.",limit:"The most you'll pay (buy) or the least you'll accept (sell). If the price is worse, the order simply doesn't happen.",fund:"A fund holds many investments in one package. You buy it like one share."}},
-he:{title:"היום",sub:"תרגול — בלי כסף אמיתי",todo:"לביצוע",positions:"ההחזקות שלי",nothingTodo:"אין מה לעשות כרגע.",noPos:"עדיין אין לך החזקות.",
+he:{nToday:"היום",nStrat:"אסטרטגיות",stratTitle:"אסטרטגיות",stratSub:"איך כל אחת מצליחה, בתרגול מאז 1 בדצמ׳",added:"נוסף לתיק",points:"נקודות",winRate:"מהעסקאות הצליחו",avgWin:"רווח ממוצע",avgLoss:"הפסד ממוצע",withoutBest:"בלי העסקה הכי טובה",tooFew:"עדיין מעט מדי עסקאות כדי לשפוט",st_early:"מוקדם לדעת",st_ok:"עובדת כמצופה",st_rough:"קשה מהרגיל, עדיין בטווח הנורמלי",st_paused:"מושהית, לא מתנהגת כמצופה",share:"מהכסף",openTrades:"פתוחות כרגע",title:"היום",sub:"תרגול — בלי כסף אמיתי",todo:"לביצוע",positions:"ההחזקות שלי",nothingTodo:"אין מה לעשות כרגע.",noPos:"עדיין אין לך החזקות.",
 buy:"קנייה",sell:"מכירה",payMost:"לשלם לכל היותר",acceptLeast:"לקבל לפחות",stop:"למכור אם יורד",below:"מתחת למחיר שלך",until:"לבצע עד",done:"בוצע",diff:"אחרת",skip:"דילגתי",why:"למה?",
 keep:"להחזיק",sellToday:"למכור היום",late:"באיחור",expired:"הזמן עבר — ביצעת?",held:"מוחזק",days:"ימי מסחר",bought:"נקנה",wasDue:"היה צריך ב־",shares:"יחידות",
 whyBuy:"למה לקנות עכשיו",whenSell:"מתי תקבל הודעה למכור",whyWorks:"למה זה עובד",struggles:"מתי זה מתקשה",past:"בבדיקות עבר",trades:"עסקאות",won:"הצליחו",typical:"זמן החזקה רגיל",worst:"העסקה הגרועה",
@@ -71,7 +78,8 @@ todo:[{line:"2026-12-11:S1:buy:QQQ",strategy:"S1",side:"buy",ticker:"QQQ",shares
 positions:[{strategy:"S2",ticker:"GLD",shares:5,bought:"2026-10-01",held:50,status:"overdue",since:"2026-12-09",pnl:+212.5,estimated:false},
 {strategy:"S2",ticker:"TLT",shares:8,bought:"2026-11-03",held:27,status:"sell_now",pnl:-41.2,estimated:true},
 {strategy:"S1",ticker:"SPY",shares:6,bought:"2026-09-15",held:62,status:"keep",pnl:+188.0,estimated:false}],
-why:{S1:{en:{name:"Trend follower",why_buy:"Its price rose above its average of the last 200 days. That usually means a long rise has started.",when_sell:"The app watches the price for you. When it falls back below that average, your message will say SELL. Also at once if it drops 10% below what you paid.",why_works:"Markets tend to keep moving the same way for months. We ride the long rises and step aside in long falls.",when_struggles:"Choppy markets that go up and down without direction. Expect several small losses in a row."},
+strategies:[{id:"S1",status:"ok",share:40,added:1240.5,points:1.2,trades:9,won:56,avgWin:310,avgLoss:-150,withoutBest:620,open:1,strip:[.6,-.3,.9,-.25,.4,1,-.35,.55,.3]},{id:"S2",status:"rough",share:40,added:-385,points:-0.4,trades:14,won:43,avgWin:260,avgLoss:-210,withoutBest:-905,open:2,strip:[.4,-.6,.3,-.5,.7,-.3,-.2,.5,-.4,.3,-.6,.2,-.3,.6]},{id:"S3",status:"early",share:20,added:95,points:0.1,trades:3,won:67,avgWin:80,avgLoss:-65,withoutBest:15,open:0,strip:[.3,-.2,.4]}],
+why:{S3:{en:{name:"Dip buyer"},he:{name:"קונה ירידות"},stats:{trades:0,won:0,typical:"",worst:0,strip:[]}},S1:{en:{name:"Trend follower",why_buy:"Its price rose above its average of the last 200 days. That usually means a long rise has started.",when_sell:"The app watches the price for you. When it falls back below that average, your message will say SELL. Also at once if it drops 10% below what you paid.",why_works:"Markets tend to keep moving the same way for months. We ride the long rises and step aside in long falls.",when_struggles:"Choppy markets that go up and down without direction. Expect several small losses in a row."},
 he:{name:"עוקב מגמה",why_buy:"המחיר עלה מעל הממוצע שלו ב־200 הימים האחרונים. בדרך כלל זה סימן שהתחילה עלייה ארוכה.",when_sell:"האפליקציה עוקבת אחרי המחיר בשבילך. כשהוא יורד חזרה מתחת לממוצע הזה, בהודעה יופיע מכירה. וגם מיד אם הוא יורד 10% מתחת למה ששילמת.",why_works:"שווקים נוטים להמשיך באותו כיוון במשך חודשים. אנחנו עולים על העליות הארוכות וזזים הצידה בירידות הארוכות.",when_struggles:"שווקים הפכפכים שעולים ויורדים בלי כיוון. צפויים כמה הפסדים קטנים ברצף."},
 stats:{trades:24,won:58,typical:"4–10 wk",worst:-10,strip:[.6,-.3,.9,-.25,-.35,1,.4,-.2,.55,.7,-.3,.45,-.25,.8,.35,-.4,.65,-.2,.5,-.3,.75,.45,-.25,.6]}},
 S2:{en:{name:"Monthly winners",why_buy:"It was one of the 3 best performers of our 6 funds over the past year, and its price is still rising.",when_sell:"Once a month the app checks for you whether it is still in the top 3. If not, your message will say SELL. Also at once if it drops 10% below what you paid.",why_works:"Investments that did well over the past year tend to keep doing well for a while longer.",when_struggles:"Sudden turns, when last year's leaders fall hard all at once."},
@@ -105,7 +113,20 @@ const b=x.status==="overdue"?`<span class="badge late">⏰ ${t.late}</span>`:x.s
 p+=`<div class="card"><div class="row"><div class="grow"><span class="tk">${iso(x.shares)} ${iso(x.ticker)}</span><div class="name">${esc((DATA.names[lang]||{})[x.ticker]||"")}</div></div>
 <div style="text-align:end"><div style="font-weight:600;color:${x.pnl>=0?"var(--green)":"var(--red)"}">${money(x.pnl,true)}</div>${x.estimated?`<span class="badge est">${t.estimated}</span>`:""}</div></div>
 <div class="facts" style="align-items:center">${b}<span class="fact">${t.held} ${iso(x.held)} ${t.days}</span>${x.since?`<span class="fact">${due(x.since)}</span>`:""}<span class="grow"></span><button class="link" onclick="why('${x.strategy}')">${t.why}</button></div></div>`}
-$("#positions").innerHTML=p}
+$("#positions").innerHTML=p;$("#n-today").textContent=t.nToday;$("#n-strat").textContent=t.nStrat;renderStrat();if(typeof view!=="undefined")show(view)}
+const SC={early:"--mute",ok:"--green",rough:"--amber",paused:"--red"};
+function renderStrat(){const t=T[lang];let h="";
+for(const x of DATA.strategies){const w=DATA.why[x.id][lang],c=SC[x.status];
+const sum=x.strip.reduce((a,v)=>a+Math.abs(v),0)||1;
+h+=`<div class="card"><div class="row"><div class="grow"><div style="font-weight:600;font-size:17px">${esc(w.name)}</div><div class="sub">${iso(x.share+"%")} ${t.share}</div></div>${DATA.why[x.id].en.why_buy?`<button class="link" onclick="why('${x.id}')">${t.why}</button>`:""}</div>
+<div class="status" style="color:var(${c});margin-top:10px"><span class="dot" style="background:var(${c})"></span>${t["st_"+x.status]}</div>
+<div style="margin-top:10px"><span class="big" style="color:var(${x.added>=0?"--green":"--red"})">${money(x.added,true)}</span> <span class="sub">${t.added} · ${iso((x.points>0?"+":"")+x.points)} ${t.points}</span></div>
+${x.trades<20?`<div class="sub" style="margin-top:4px">${t.tooFew}</div>`:""}
+<div class="strip" dir="ltr" style="height:26px">${x.strip.map(v=>`<i style="height:${Math.max(8,Math.round(Math.abs(v)*100))}%;background:var(${v>=0?"--green":"--red"})"></i>`).join("")}</div>
+<div class="facts"><span class="fact">${iso(x.won+"%")} ${t.winRate}</span><span class="fact" style="color:var(--green)">${t.avgWin} ${money(x.avgWin)}</span><span class="fact" style="color:var(--red)">${t.avgLoss} ${money(x.avgLoss)}</span><span class="fact">${t.withoutBest}: ${money(x.withoutBest,true)}</span><span class="fact">${iso(x.open)} ${t.openTrades}</span></div></div>`}
+$("#v-strat").innerHTML=h}
+let view="today";function show(v){view=v;const t=T[lang];$("#t-title").textContent=v==="strat"?t.stratTitle:t.title;$("#t-sub").textContent=v==="strat"?t.stratSub:t.sub;$("#v-today").classList.toggle("hidden",v!=="today");$("#v-strat").classList.toggle("hidden",v!=="strat");document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("on",b.dataset.view===v));window.scrollTo(0,0)}
+document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>show(b.dataset.view));
 function sheet(html){$("#sheet-body").innerHTML=html;$("#sheet").classList.add("open")}
 $("#sheet").addEventListener("click",e=>{if(e.target.id==="sheet")$("#sheet").classList.remove("open")});
 function gloss(k){sheet(`<p style="margin:0 0 14px">${esc(T[lang].gloss[k])}</p><button onclick="$('#sheet').classList.remove('open')" style="width:100%">OK</button>`)}
@@ -129,7 +150,7 @@ async function flush(){if(!window.API_URL)return;const q=JSON.parse(localStorage
 while(q.length){try{const r=await fetch(window.API_URL+"/answers",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(q[0])});if(!r.ok)break;q.shift();localStorage.setItem("outbox",JSON.stringify(q))}catch(e){break}}}
 function toast(s){const e=$("#toast");e.textContent=s;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",1600)}
 document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{lang=b.dataset.lang;localStorage.setItem("lang",lang);render()});
-window.addEventListener("online",flush);render();flush();
+window.addEventListener("online",flush);render();show(location.hash==="#strategies"?"strat":"today");flush();
 </script>
 </body>
 </html>
